@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, FileText, BarChart3, ClipboardList, UserCircle, PenLine } from 'lucide-react';
+import { Home, FileText, BarChart3, UserCircle, PenLine } from 'lucide-react';
 
 const items = [
   { path: '/', label: 'Home', icon: Home },

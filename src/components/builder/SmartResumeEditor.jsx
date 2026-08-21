@@ -1,7 +1,8 @@
-import React, { useState, useRef } from 'react';
-import { X, Upload, Loader2, FileText, Edit3, Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Upload, Loader2, Edit3, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { base44 } from '@/api/base44Client';
+import { extractTextFromFile } from '@/lib/fileExtract';
+import { extractResumeFields } from '@/api/aiClient';
 import { toast } from 'sonner';
 import QuickEditView from './QuickEditView';
 import ResumeForm from './ResumeForm';
@@ -25,70 +26,20 @@ export default function SmartResumeEditor({ store, onClose }) {
     setFileName(file.name);
     setLoading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const text = await extractTextFromFile(file);
+      setRawText(text);
 
-      // Extract structured data
-      const result = await base44.integrations.Core.ExtractDataFromUploadedFile({
-        file_url,
-        json_schema: {
-          type: "object",
-          properties: {
-            name: { type: "string" },
-            title: { type: "string" },
-            email: { type: "string" },
-            phone: { type: "string" },
-            location: { type: "string" },
-            linkedin: { type: "string" },
-            summary: { type: "string" },
-            skills: { type: "array", items: { type: "string" } },
-            experiences: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  title: { type: "string" },
-                  company: { type: "string" },
-                  from: { type: "string" },
-                  to: { type: "string" },
-                  desc: { type: "string" },
-                }
-              }
-            },
-            education: {
-              type: "array",
-              items: {
-                type: "object",
-                properties: {
-                  school: { type: "string" },
-                  degree: { type: "string" },
-                  field: { type: "string" },
-                  year: { type: "string" },
-                }
-              }
-            },
-            raw_text: { type: "string" },
-          }
-        }
-      });
-
-      if (result.status === 'success' && result.output) {
-        const parsed = Array.isArray(result.output) ? result.output[0] : result.output;
-        setRawText(parsed.raw_text || '');
-        // Pre-fill store with parsed data
+      try {
+        const parsed = await extractResumeFields(text);
         applyParsedData(parsed);
         setStage('choose');
-      } else {
-        // fallback to quick edit with raw text extraction
-        const text = await base44.integrations.Core.InvokeLLM({
-          prompt: `Extract ALL text from this resume file and return as plain text. File: ${file_url}`,
-          file_urls: [file_url],
-        });
-        setRawText(text || '');
+      } catch (err) {
+        // AI structuring failed — fall back to quick edit with the raw text
         setStage('quickedit');
         toast.info('Could not fully parse structure — Review and edit your resume');
       }
     } catch (err) {
-      toast.error('Failed to read file. Try a different format.');
+      toast.error(err.message || 'Failed to read file. Try a different format.');
     } finally {
       setLoading(false);
     }

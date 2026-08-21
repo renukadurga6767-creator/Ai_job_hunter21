@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import FormCard from '@/components/shared/FormCard';
 import AiButton from '@/components/shared/AiButton';
 import ResumeUploader from '@/components/shared/ResumeUploader';
-import { base44 } from '@/api/base44Client';
+import { invokeLLM } from '@/api/aiClient';
 import { toast } from 'sonner';
 
 export default function ResumeForm({ data, store }) {
@@ -15,7 +15,7 @@ export default function ResumeForm({ data, store }) {
     if (!data.summary && !data.title) { toast.error('Add a job title or write a summary first.'); return; }
     setAiLoading(p => ({ ...p, summary: true }));
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
+      const res = await invokeLLM({
         prompt: `You are an expert resume writer for Indian job seekers. Write a powerful 2-3 sentence ATS-optimized professional summary.\nJob Title: ${data.title || 'Professional'}\nCurrent Summary: ${data.summary || 'None'}\nReturn ONLY the summary text, nothing else.`,
       });
       store.updateField('summary', res.trim());
@@ -30,7 +30,7 @@ export default function ResumeForm({ data, store }) {
     if (!data.title && !data.jobDesc) { toast.error('Add a job title or paste a job description first.'); return; }
     setAiLoading(p => ({ ...p, skills: true }));
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
+      const res = await invokeLLM({
         prompt: `List 10-12 relevant skills for this role in India.\nJob Title: ${data.title || 'Professional'}\nJob Description: ${data.jobDesc || 'Not provided'}\nReturn ONLY a comma-separated list. No explanation.\nExample: Python, SQL, REST APIs, Git, Agile`,
       });
       const newSkills = res.split(',').map(s => s.trim()).filter(Boolean);

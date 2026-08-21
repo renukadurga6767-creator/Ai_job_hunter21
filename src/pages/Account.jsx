@@ -1,20 +1,19 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/lib/AuthContext';
-import { base44 } from '@/api/base44Client';
-import { User, Mail, Shield, LogOut, Save, Loader2, Bell, Palette, Trash2 } from 'lucide-react';
+import { User, Shield, LogOut, Save, Loader2, Bell, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import FormCard from '@/components/shared/FormCard';
 
 export default function Account() {
-  const { user, logout } = useAuth();
+  const { user, logout, updateProfile } = useAuth();
   const [saving, setSaving] = useState(false);
   const [displayName, setDisplayName] = useState(user?.full_name || '');
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      await base44.auth.updateMe({ full_name: displayName });
+      updateProfile({ full_name: displayName });
       toast.success('Profile updated!');
     } catch {
       toast.error('Failed to save changes');

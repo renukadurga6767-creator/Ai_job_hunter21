@@ -1,6 +1,6 @@
 import React from 'react';
 import { TEMPLATES, buildResumeHTML } from '@/lib/templates';
-import { Download, Check } from 'lucide-react';
+import { Download } from 'lucide-react';
 
 export default function ResumePreview({ data }) {
   const html = buildResumeHTML(data, data.selectedTemplate);

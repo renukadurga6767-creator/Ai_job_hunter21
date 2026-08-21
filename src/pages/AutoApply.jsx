@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Send, Loader2, Copy, Check, FileText, Mail, MessageCircle, Search, Briefcase, MapPin, Building2, ExternalLink, Sparkles } from 'lucide-react';
+import { Send, Loader2, Copy, Check, FileText, Mail, MessageCircle, Search, Briefcase, MapPin, Building2, Sparkles } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { base44 } from '@/api/base44Client';
+import { invokeLLM } from '@/api/aiClient';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import LoadingOverlay from '@/components/shared/LoadingOverlay';
@@ -28,7 +28,7 @@ export default function AutoApply() {
     setLoading(true);
     setOutput(null);
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
+      const res = await invokeLLM({
         prompt: `You are an expert career coach for Indian job seekers.
 Based on this job description${resumeText ? ' and the candidate resume' : ''}, generate:
 1. A professional, personalized cover letter (3-4 paragraphs)
@@ -63,8 +63,8 @@ Return JSON with: cover_letter, email_message, application_answers (all strings)
     setSearching(true);
     setJobs([]);
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
-        prompt: `You are a job search assistant for the Indian job market.
+      const res = await invokeLLM({
+        prompt: `You are a job search assistant for the Indian job market. Generate realistic, plausible example listings (this data is illustrative, not a live job search).
 Based on the candidate's resume and the job role they're looking for, generate 6 realistic job listings they should apply to.
 
 Job Role: ${jobRole}
@@ -103,8 +103,6 @@ Return JSON with a "jobs" array of 6 objects, each with:
             }
           }
         },
-        add_context_from_internet: true,
-        model: 'gemini_3_flash',
       });
       setJobs(res.jobs || []);
       if (!res.jobs?.length) toast.error('No jobs found, try a different role');

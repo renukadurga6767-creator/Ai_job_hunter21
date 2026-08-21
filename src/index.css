@@ -1,0 +1,113 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Bricolage+Grotesque:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 14% 7%;
+    --foreground: 0 0% 96%;
+
+    --card: 240 12% 10%;
+    --card-foreground: 0 0% 96%;
+
+    --popover: 240 12% 10%;
+    --popover-foreground: 0 0% 96%;
+
+    --primary: 248 90% 70%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 240 9% 14%;
+    --secondary-foreground: 0 0% 92%;
+
+    --muted: 240 9% 14%;
+    --muted-foreground: 240 6% 62%;
+
+    --accent: 240 9% 16%;
+    --accent-foreground: 0 0% 96%;
+
+    --destructive: 0 84% 63%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 240 9% 18%;
+    --input: 240 9% 18%;
+    --ring: 248 90% 70%;
+
+    --radius: 0.9rem;
+
+    --chart-1: 248 90% 70%;
+    --chart-2: 152 55% 55%;
+    --chart-3: 42 88% 64%;
+    --chart-4: 213 94% 68%;
+    --chart-5: 15 90% 65%;
+
+    --sidebar-background: 240 14% 6%;
+    --sidebar-foreground: 0 0% 88%;
+    --sidebar-primary: 248 90% 70%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 9% 14%;
+    --sidebar-accent-foreground: 0 0% 96%;
+    --sidebar-border: 240 9% 16%;
+    --sidebar-ring: 248 90% 70%;
+
+    --applyiq-green: #3ecf8e;
+    --applyiq-red: #ff5c5c;
+    --applyiq-gold: #f5c842;
+    --applyiq-blue: #5ca4ff;
+    --applyiq-purple: #c084fc;
+    --applyiq-orange: #ff7b4f;
+
+    --font-heading: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Scrollbars tuned for the dark theme */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.4);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-up {
+  animation: fade-up 0.3s ease-out;
+}

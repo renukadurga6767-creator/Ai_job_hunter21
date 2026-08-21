@@ -1,0 +1,16 @@
+{
+  "name": "ApplyIQ",
+  "short_name": "ApplyIQ",
+  "description": "AI Resume Builder & ATS Analyzer for the Indian job market",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#14131c",
+  "theme_color": "#7c6cf8",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

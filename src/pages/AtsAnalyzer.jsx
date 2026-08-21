@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Radar, Loader2, Sparkles, Zap, TrendingUp, AlertTriangle, CheckCircle2, XCircle, FileSearch, ArrowRight, Activity, Target } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
-import { base44 } from '@/api/base44Client';
+import { invokeLLM } from '@/api/aiClient';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import ResumeUploader from '@/components/shared/ResumeUploader';
@@ -143,7 +143,7 @@ export default function AtsAnalyzer() {
     setDeepLoading(true);
     setDeep(null);
     try {
-      const raw = await base44.integrations.Core.InvokeLLM({
+      const raw = await invokeLLM({
         prompt: `You are an expert ATS analyst for the Indian job market.
 Analyze the resume against the job description and return ONLY valid JSON:
 {"score":72,"grade":"Good Match","summary":"2 sentence summary.","found_keywords":["Python","SQL"],"missing_keywords":["Docker","AWS"],"suggestions":["Add measurable achievements","Include cloud skills"]}

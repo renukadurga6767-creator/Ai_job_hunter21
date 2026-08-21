@@ -226,7 +226,6 @@ function DocxViewer({ htmlRef, html, editMode }) {
     if (htmlRef.current && htmlRef.current.innerHTML !== html) {
       htmlRef.current.innerHTML = html;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [html]);
 
   return (

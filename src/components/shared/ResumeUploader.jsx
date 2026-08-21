@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Upload, Loader2, FileText, X } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
+import { extractTextFromFile } from '@/lib/fileExtract';
+import { extractResumeFields } from '@/api/aiClient';
 import { toast } from 'sonner';
 
 /**
@@ -27,73 +28,20 @@ export default function ResumeUploader({ onTextExtracted, onDataParsed, label = 
     setFileName(file.name);
     setLoading(true);
     try {
-      // Upload file
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const rawText = await extractTextFromFile(file);
 
       if (parseStructured) {
         // Extract structured resume data via AI
-        const result = await base44.integrations.Core.ExtractDataFromUploadedFile({
-          file_url,
-          json_schema: {
-            type: "object",
-            properties: {
-              name: { type: "string" },
-              title: { type: "string" },
-              email: { type: "string" },
-              phone: { type: "string" },
-              location: { type: "string" },
-              linkedin: { type: "string" },
-              summary: { type: "string" },
-              skills: { type: "array", items: { type: "string" } },
-              experiences: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    title: { type: "string" },
-                    company: { type: "string" },
-                    from: { type: "string" },
-                    to: { type: "string" },
-                    desc: { type: "string" },
-                  }
-                }
-              },
-              education: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    school: { type: "string" },
-                    degree: { type: "string" },
-                    field: { type: "string" },
-                    year: { type: "string" },
-                  }
-                }
-              },
-              raw_text: { type: "string" },
-            }
-          }
-        });
-
-        if (result.status === 'success' && result.output) {
-          const parsed = Array.isArray(result.output) ? result.output[0] : result.output;
-          if (parsed.raw_text && onTextExtracted) onTextExtracted(parsed.raw_text);
-          if (onDataParsed) onDataParsed(parsed);
-          toast.success('Resume parsed and auto-filled!');
-        } else {
-          throw new Error(result.details || 'Extraction failed');
-        }
+        const parsed = await extractResumeFields(rawText);
+        if (parsed.raw_text && onTextExtracted) onTextExtracted(parsed.raw_text);
+        if (onDataParsed) onDataParsed(parsed);
+        toast.success('Resume parsed and auto-filled!');
       } else {
-        // Just get raw text via LLM
-        const text = await base44.integrations.Core.InvokeLLM({
-          prompt: `Extract ALL text content from this resume file and return it as plain text, preserving the structure. File URL: ${file_url}`,
-          file_urls: [file_url],
-        });
-        if (onTextExtracted) onTextExtracted(text);
+        if (onTextExtracted) onTextExtracted(rawText);
         toast.success('Resume text extracted!');
       }
     } catch (err) {
-      toast.error('Failed to parse resume. Try a different file.');
+      toast.error(err.message || 'Failed to parse resume. Try a different file.');
       console.error(err);
     } finally {
       setLoading(false);

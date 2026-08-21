@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Target, ArrowRight, Loader2, Check, X } from 'lucide-react';
+import { Target, ArrowRight, Loader2, Check } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
-import { base44 } from '@/api/base44Client';
+import { invokeLLM } from '@/api/aiClient';
 import { toast } from 'sonner';
 
 export default function OptimizeSection({ data, store }) {
@@ -16,7 +16,7 @@ export default function OptimizeSection({ data, store }) {
     setResult(null);
 
     try {
-      const res = await base44.integrations.Core.InvokeLLM({
+      const res = await invokeLLM({
         prompt: `You are an expert resume optimizer for Indian job seekers.
 
 Current resume data:
