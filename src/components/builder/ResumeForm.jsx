@@ -8,8 +8,11 @@ import ResumeUploader from '@/components/shared/ResumeUploader';
 import { invokeLLM } from '@/api/aiClient';
 import { toast } from 'sonner';
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default function ResumeForm({ data, store }) {
   const [aiLoading, setAiLoading] = useState({});
+  const emailInvalid = data.email.trim().length > 0 && !EMAIL_RE.test(data.email.trim());
 
   const enhanceSummary = async () => {
     if (!data.summary && !data.title) { toast.error('Add a job title or write a summary first.'); return; }
@@ -20,9 +23,8 @@ export default function ResumeForm({ data, store }) {
       });
       store.updateField('summary', res.trim());
       toast.success('Summary enhanced by AI');
-    } catch {
-      store.updateField('summary', `Results-driven ${data.title || 'professional'} with a proven track record of delivering impactful solutions. Skilled in collaboration, problem-solving, and driving measurable outcomes. Eager to contribute expertise and grow within a dynamic organization.`);
-      toast.success('Summary enhanced');
+    } catch (err) {
+      toast.error(err.message || 'Failed to enhance summary. Please try again.');
     } finally { setAiLoading(p => ({ ...p, summary: false })); }
   };
 
@@ -36,9 +38,8 @@ export default function ResumeForm({ data, store }) {
       const newSkills = res.split(',').map(s => s.trim()).filter(Boolean);
       store.addMultipleSkills(newSkills.slice(0, 10));
       toast.success('Skills suggested by AI');
-    } catch {
-      store.addMultipleSkills(['Communication', 'Problem Solving', 'Team Collaboration', 'Time Management', 'Adaptability']);
-      toast.success('Skills added');
+    } catch (err) {
+      toast.error(err.message || 'Failed to suggest skills. Please try again.');
     } finally { setAiLoading(p => ({ ...p, skills: false })); }
   };
 
@@ -103,7 +104,16 @@ export default function ResumeForm({ data, store }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input placeholder="Full Name" value={data.name} onChange={e => store.updateField('name', e.target.value)} />
           <Input placeholder="Target Job Title" value={data.title} onChange={e => store.updateField('title', e.target.value)} />
-          <Input placeholder="Email" type="email" value={data.email} onChange={e => store.updateField('email', e.target.value)} />
+          <div>
+            <Input
+              placeholder="Email"
+              type="email"
+              value={data.email}
+              onChange={e => store.updateField('email', e.target.value)}
+              className={emailInvalid ? 'border-destructive focus-visible:ring-destructive' : ''}
+            />
+            {emailInvalid && <p className="text-[11px] text-destructive mt-1">Enter a valid email address</p>}
+          </div>
           <Input placeholder="Phone" value={data.phone} onChange={e => store.updateField('phone', e.target.value)} />
           <Input placeholder="City, State" value={data.location} onChange={e => store.updateField('location', e.target.value)} />
           <Input placeholder="LinkedIn (optional)" value={data.linkedin} onChange={e => store.updateField('linkedin', e.target.value)} />

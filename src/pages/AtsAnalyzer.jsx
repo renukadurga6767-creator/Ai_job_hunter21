@@ -3,6 +3,7 @@ import { Radar, Loader2, Sparkles, Zap, TrendingUp, AlertTriangle, CheckCircle2,
 import { Textarea } from '@/components/ui/textarea';
 import { invokeLLM } from '@/api/aiClient';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import ResumeUploader from '@/components/shared/ResumeUploader';
 import RadialGauge from '@/components/ats/RadialGauge';
@@ -166,20 +167,8 @@ ${jd}`,
         },
       });
       setDeep(raw);
-    } catch {
-      setDeep({
-        score: live?.score || 50,
-        grade: live?.score >= 70 ? 'Good Match' : live?.score >= 50 ? 'Average' : 'Needs Work',
-        summary: `Live scan shows a ${live?.score || 50}% compatibility. Focus on the missing keywords below.`,
-        found_keywords: live?.matched?.map((w) => w[0].toUpperCase() + w.slice(1)) || [],
-        missing_keywords: live?.missing?.map((w) => w[0].toUpperCase() + w.slice(1)) || [],
-        suggestions: [
-          'Add measurable achievements (e.g. "Increased performance by 30%")',
-          'Include missing keywords naturally in context',
-          'Use standard section headings (Experience, Education, Skills)',
-          'Start bullet points with strong action verbs',
-        ],
-      });
+    } catch (err) {
+      toast.error(err.message || 'Deep scan failed. Please try again.');
     } finally {
       setDeepLoading(false);
     }

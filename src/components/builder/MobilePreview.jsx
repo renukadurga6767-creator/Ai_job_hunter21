@@ -1,5 +1,6 @@
 import React from 'react';
 import { buildResumeHTML } from '@/lib/templates';
+import { printResumeHTML } from '@/lib/printResume';
 import { ArrowLeft, Download } from 'lucide-react';
 
 export default function MobilePreview({ data, onBack }) {
@@ -7,14 +8,7 @@ export default function MobilePreview({ data, onBack }) {
 
   const handleDownload = () => {
     if (!data.name) return;
-    const fullHTML = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${data.name} Resume</title>
-      <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-      <style>*{box-sizing:border-box;margin:0;padding:0;}body{font-family:'Bricolage Grotesque',sans-serif;background:white;}@page{size:A4;margin:0;}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style>
-      </head><body>${html}</body></html>`;
-    const w = window.open('', '_blank');
-    w.document.write(fullHTML);
-    w.document.close();
-    w.onload = () => w.print();
+    printResumeHTML(html, `${data.name} Resume`);
   };
 
   return (

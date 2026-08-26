@@ -6,6 +6,63 @@
 
 @layer base {
   :root {
+    --background: 0 0% 100%;
+    --foreground: 240 10% 12%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 12%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 12%;
+
+    --primary: 248 75% 58%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 240 20% 96%;
+    --secondary-foreground: 240 10% 20%;
+
+    --muted: 240 20% 96%;
+    --muted-foreground: 240 6% 45%;
+
+    --accent: 240 20% 94%;
+    --accent-foreground: 240 10% 15%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 240 14% 90%;
+    --input: 240 14% 90%;
+    --ring: 248 75% 58%;
+
+    --radius: 0.9rem;
+
+    --chart-1: 248 75% 58%;
+    --chart-2: 152 55% 40%;
+    --chart-3: 42 88% 50%;
+    --chart-4: 213 80% 55%;
+    --chart-5: 15 80% 55%;
+
+    --sidebar-background: 240 20% 98%;
+    --sidebar-foreground: 240 10% 20%;
+    --sidebar-primary: 248 75% 58%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 20% 94%;
+    --sidebar-accent-foreground: 240 10% 15%;
+    --sidebar-border: 240 14% 88%;
+    --sidebar-ring: 248 75% 58%;
+
+    --applyiq-green: #1fa971;
+    --applyiq-red: #e4423f;
+    --applyiq-gold: #b8860b;
+    --applyiq-blue: #2f6fd6;
+    --applyiq-purple: #8b5cf6;
+    --applyiq-orange: #d9611f;
+
+    --font-heading: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .dark {
     --background: 240 14% 7%;
     --foreground: 0 0% 96%;
 
@@ -34,8 +91,6 @@
     --input: 240 9% 18%;
     --ring: 248 90% 70%;
 
-    --radius: 0.9rem;
-
     --chart-1: 248 90% 70%;
     --chart-2: 152 55% 55%;
     --chart-3: 42 88% 64%;
@@ -57,9 +112,6 @@
     --applyiq-blue: #5ca4ff;
     --applyiq-purple: #c084fc;
     --applyiq-orange: #ff7b4f;
-
-    --font-heading: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
-    --font-body: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
   }
 }
 
@@ -82,7 +134,7 @@
   }
 }
 
-/* Scrollbars tuned for the dark theme */
+/* Scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

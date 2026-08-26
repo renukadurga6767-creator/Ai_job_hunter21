@@ -48,12 +48,8 @@ Return JSON with: cover_letter, email_message, application_answers (all strings)
         },
       });
       setOutput(res);
-    } catch {
-      setOutput({
-        cover_letter: `Dear Hiring Manager,\n\nI am writing to express my strong interest in this position. With my background and proven track record of delivering results, I am confident I would be a valuable addition to your team.\n\nI look forward to discussing how my skills can contribute to your organization.\n\nBest regards`,
-        email_message: `Subject: Application for [Position]\n\nDear [Hiring Manager],\n\nI am interested in the [Position] role and have attached my resume for your review.\n\nLooking forward to hearing from you.\n\nBest regards,\n[Your Name]`,
-        application_answers: `Q: Why are you interested in this role?\nA: I am passionate about this opportunity and believe my skills align well with your requirements.\n\nQ: What makes you a good fit?\nA: My experience and collaborative approach make me well-suited for this position.`,
-      });
+    } catch (err) {
+      toast.error(err.message || 'Failed to generate application materials.');
     } finally { setLoading(false); }
   };
 
@@ -106,16 +102,8 @@ Return JSON with a "jobs" array of 6 objects, each with:
       });
       setJobs(res.jobs || []);
       if (!res.jobs?.length) toast.error('No jobs found, try a different role');
-    } catch {
-      // Fallback jobs
-      setJobs([
-        { id: 1, title: `Senior ${jobRole}`, company: 'Infosys', location: location || 'Bangalore', type: 'Hybrid', salary: '₹12–18 LPA', match_score: 91, description: 'Drive innovation and lead projects in a fast-paced team.', skills_required: ['Communication', 'Leadership', 'Problem Solving'] },
-        { id: 2, title: jobRole, company: 'TCS', location: location || 'Pune', type: 'Full-time', salary: '₹8–14 LPA', match_score: 85, description: 'Collaborate with global teams to deliver business value.', skills_required: ['Agile', 'Teamwork', 'Analytics'] },
-        { id: 3, title: `${jobRole} Lead`, company: 'Wipro', location: location || 'Hyderabad', type: 'Remote', salary: '₹15–22 LPA', match_score: 78, description: 'Lead a team and deliver client-facing solutions.', skills_required: ['Mentoring', 'Strategy', 'Delivery'] },
-        { id: 4, title: jobRole, company: 'HCLTech', location: location || 'Chennai', type: 'Full-time', salary: '₹7–11 LPA', match_score: 74, description: 'Work on cutting-edge projects with enterprise clients.', skills_required: ['Technical Skills', 'Documentation', 'Testing'] },
-        { id: 5, title: `Associate ${jobRole}`, company: 'Capgemini', location: location || 'Mumbai', type: 'Hybrid', salary: '₹6–10 LPA', match_score: 70, description: 'Join a dynamic team and grow your career rapidly.', skills_required: ['Adaptability', 'Learning Agility', 'Collaboration'] },
-        { id: 6, title: jobRole, company: 'Accenture', location: location || 'Noida', type: 'Full-time', salary: '₹10–16 LPA', match_score: 67, description: 'Bring your expertise to a global consulting firm.', skills_required: ['Client Management', 'Presentation', 'Data Analysis'] },
-      ]);
+    } catch (err) {
+      toast.error(err.message || 'Failed to search jobs. Please try again.');
     } finally { setSearching(false); }
   };
 
@@ -123,10 +111,11 @@ Return JSON with a "jobs" array of 6 objects, each with:
     if (!resumeText.trim()) { toast.error('Please upload your resume first'); return; }
     setApplyingJob(job.id);
     try {
-      // Simulate AI generating materials and "applying"
+      // NOTE: this is a simulated action — no real application is submitted
+      // anywhere. There's no job-portal integration behind this button.
       await new Promise(r => setTimeout(r, 2000));
       setAppliedJobs(prev => new Set([...prev, job.id]));
-      toast.success(`Applied to ${job.title} at ${job.company}!`);
+      toast.success(`Marked as applied to ${job.title} at ${job.company} (simulated — no real application was sent)`);
     } finally {
       setApplyingJob(null);
     }
@@ -272,6 +261,9 @@ Return JSON with a "jobs" array of 6 objects, each with:
                   <p className="text-[11px] text-muted-foreground">AI finds jobs matching your role + resume, then auto-applies</p>
                 </div>
               </div>
+              <p className="text-[11px] text-aiq-gold bg-aiq-gold/10 border border-aiq-gold/25 rounded-lg px-3 py-2 mb-4">
+                ⚠ Demo mode: job listings are AI-generated examples, not live postings, and "Auto Apply" simulates the action — no application is actually sent anywhere.
+              </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
                 <div>
                   <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">Job Role *</label>

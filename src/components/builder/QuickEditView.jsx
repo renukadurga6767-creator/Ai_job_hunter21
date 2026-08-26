@@ -1,27 +1,18 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { Download, Sparkles, Edit3 } from 'lucide-react';
 import { buildResumeHTML } from '@/lib/templates';
-import { toast } from 'sonner';
+import { printResumeHTML } from '@/lib/printResume';
 
 export default function QuickEditView({ rawText, data, onSwitchToSmart }) {
   const [editableText, setEditableText] = useState(rawText || '');
-  const previewRef = useRef(null);
 
   // Build a "quick" preview using current builder data (may be partially filled)
   const html = buildResumeHTML(data, data.selectedTemplate || 'modern');
   const hasBuilderData = data.name || data.title;
 
   const handleDownload = () => {
-    const fullHTML = `<!DOCTYPE html><html><head><meta charset="UTF-8">
-      <title>Resume</title>
-      <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-      <style>*{box-sizing:border-box;margin:0;padding:0;}body{font-family:'Bricolage Grotesque',sans-serif;background:white;}@page{size:A4;margin:0;}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}}</style>
-      </head><body>${hasBuilderData ? html : `<div style="font-family:system-ui,sans-serif;white-space:pre-wrap;padding:40px;font-size:11px;color:#111">${editableText}</div>`}</body></html>`;
-    const w = window.open('', '_blank');
-    w.document.write(fullHTML);
-    w.document.close();
-    w.onload = () => w.print();
-    toast.success('Opening print dialog…');
+    const body = hasBuilderData ? html : `<div style="font-family:system-ui,sans-serif;white-space:pre-wrap;padding:40px;font-size:11px;color:#111">${editableText}</div>`;
+    printResumeHTML(body, 'Resume');
   };
 
   return (

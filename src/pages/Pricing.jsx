@@ -1,7 +1,8 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Check, X } from 'lucide-react';
+import { toast } from 'sonner';
 
 const plans = [
   {
@@ -33,7 +34,6 @@ const plans = [
       { text: 'Auto Apply', ok: false },
     ],
     cta: 'Get Basic',
-    ctaLink: '#',
     hot: true,
   },
   {
@@ -49,12 +49,18 @@ const plans = [
       { text: 'Auto Apply', ok: true },
     ],
     cta: 'Get Premium',
-    ctaLink: '#',
     hot: false,
   },
 ];
 
 export default function Pricing() {
+  const navigate = useNavigate();
+
+  const handleUpgrade = (planName) => {
+    toast.info(`Checkout isn't connected yet — this demo has no payment backend. This is where the ${planName} plan checkout would start.`);
+    navigate('/account');
+  };
+
   return (
     <div className="p-6 md:p-8">
       <h1 className="font-body text-2xl md:text-3xl font-bold mb-1.5">Simple Pricing</h1>
@@ -91,23 +97,36 @@ export default function Pricing() {
               ))}
             </ul>
 
-            <Link
-              to={plan.ctaLink}
-              className={`w-full flex items-center justify-center py-3 rounded-[10px] text-sm font-semibold transition-all ${
-                plan.hot
-                  ? 'bg-primary text-primary-foreground hover:opacity-90'
-                  : 'border border-border text-foreground hover:border-primary hover:text-primary'
-              }`}
-            >
-              {plan.cta}
-            </Link>
+            {plan.ctaLink ? (
+              <Link
+                to={plan.ctaLink}
+                className={`w-full flex items-center justify-center py-3 rounded-[10px] text-sm font-semibold transition-all ${
+                  plan.hot
+                    ? 'bg-primary text-primary-foreground hover:opacity-90'
+                    : 'border border-border text-foreground hover:border-primary hover:text-primary'
+                }`}
+              >
+                {plan.cta}
+              </Link>
+            ) : (
+              <button
+                onClick={() => handleUpgrade(plan.name)}
+                className={`w-full flex items-center justify-center py-3 rounded-[10px] text-sm font-semibold transition-all ${
+                  plan.hot
+                    ? 'bg-primary text-primary-foreground hover:opacity-90'
+                    : 'border border-border text-foreground hover:border-primary hover:text-primary'
+                }`}
+              >
+                {plan.cta}
+              </button>
+            )}
           </motion.div>
         ))}
       </div>
 
       <div className="mt-10 text-xs text-muted-foreground max-w-lg">
         <p className="mb-1.5">💡 <strong>AI features</strong> include summary enhancement, skill suggestions, ATS optimization, and Auto Apply generation.</p>
-        <p>🔒 All payments are secure. Cancel anytime. No questions asked.</p>
+        <p>This is a demo app with no payment processing connected — upgrading doesn't charge anything.</p>
       </div>
     </div>
   );

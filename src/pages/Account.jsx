@@ -1,12 +1,22 @@
 import React, { useState } from 'react';
+import { useTheme } from 'next-themes';
 import { useAuth } from '@/lib/AuthContext';
-import { User, Shield, LogOut, Save, Loader2, Bell, Trash2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { User, Shield, LogOut, Save, Loader2, Bell, Trash2, CreditCard, Sun, Moon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import FormCard from '@/components/shared/FormCard';
 
+const NOTIF_ITEMS = [
+  { key: 'resume_tips', label: 'Resume optimization tips', sub: 'Weekly AI-powered suggestions' },
+  { key: 'application_reminders', label: 'Application reminders', sub: 'Follow-up nudges for your job tracker' },
+  { key: 'product_updates', label: 'Product updates', sub: 'New features and improvements' },
+];
+
 export default function Account() {
   const { user, logout, updateProfile } = useAuth();
+  const { theme, setTheme } = useTheme();
   const [saving, setSaving] = useState(false);
   const [displayName, setDisplayName] = useState(user?.full_name || '');
 
@@ -20,6 +30,11 @@ export default function Account() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const toggleNotif = (key) => {
+    const current = user?.notification_prefs?.[key] ?? true;
+    updateProfile({ notification_prefs: { ...user?.notification_prefs, [key]: !current } });
   };
 
   const initials = user?.full_name
@@ -68,6 +83,27 @@ export default function Account() {
         </div>
       </FormCard>
 
+      {/* Plan & Billing */}
+      <FormCard icon={<CreditCard size={16} className="text-primary" />} title="Plan & Billing">
+        <div className="space-y-3">
+          <div className="flex justify-between py-2.5 border-b border-border text-sm">
+            <span className="text-muted-foreground">Current Plan</span>
+            <span className="font-semibold text-foreground">{user?.plan || 'Free'}</span>
+          </div>
+          <div className="flex justify-between py-2.5 border-b border-border text-sm">
+            <span className="text-muted-foreground">Scans this month</span>
+            <span className="text-foreground">2 / 3</span>
+          </div>
+          <p className="text-xs text-muted-foreground">This is a demo app with no payment processing connected — no card is on file and upgrading doesn't charge anything.</p>
+          <Link
+            to="/pricing"
+            className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 rounded-[10px] text-sm font-semibold hover:opacity-90 transition-all"
+          >
+            View Plans
+          </Link>
+        </div>
+      </FormCard>
+
       {/* Account Info */}
       <FormCard icon={<Shield size={16} className="text-primary" />} title="Account Details">
         <div className="space-y-3 text-sm">
@@ -88,23 +124,30 @@ export default function Account() {
         </div>
       </FormCard>
 
+      {/* Appearance */}
+      <FormCard icon={theme === 'light' ? <Sun size={16} className="text-primary" /> : <Moon size={16} className="text-primary" />} title="Appearance">
+        <div className="flex items-center justify-between py-1">
+          <div>
+            <p className="text-sm font-medium">Dark mode</p>
+            <p className="text-xs text-muted-foreground">Switch between light and dark theme</p>
+          </div>
+          <Switch checked={theme !== 'light'} onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')} />
+        </div>
+      </FormCard>
+
       {/* Notifications Preferences */}
       <FormCard icon={<Bell size={16} className="text-primary" />} title="Notifications">
         <div className="space-y-3">
-          {[
-            { label: 'Resume optimization tips', sub: 'Weekly AI-powered suggestions' },
-            { label: 'Application reminders', sub: 'Follow-up nudges for your job tracker' },
-            { label: 'Product updates', sub: 'New features and improvements' },
-          ].map(item => (
-            <div key={item.label} className="flex items-center justify-between py-2 border-b border-border last:border-0">
+          {NOTIF_ITEMS.map(item => (
+            <div key={item.key} className="flex items-center justify-between py-2 border-b border-border last:border-0">
               <div>
                 <p className="text-sm font-medium">{item.label}</p>
                 <p className="text-xs text-muted-foreground">{item.sub}</p>
               </div>
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" defaultChecked className="sr-only peer" />
-                <div className="w-9 h-5 bg-secondary border border-border peer-checked:bg-primary rounded-full peer peer-focus:ring-0 transition-all after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4" />
-              </label>
+              <Switch
+                checked={user?.notification_prefs?.[item.key] ?? true}
+                onCheckedChange={() => toggleNotif(item.key)}
+              />
             </div>
           ))}
         </div>

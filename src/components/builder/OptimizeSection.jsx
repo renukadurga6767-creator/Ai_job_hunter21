@@ -49,14 +49,8 @@ Optimize the resume for this job. Return ONLY valid JSON:
       });
 
       setResult(res);
-    } catch {
-      setResult({
-        new_summary: `Results-driven ${data.title || 'professional'} with expertise in delivering high-impact solutions. Proven ability to collaborate cross-functionally, drive measurable business outcomes, and optimize processes for maximum efficiency.`,
-        new_skills: ['Agile', 'Cross-functional Collaboration', 'Data Analysis', 'Strategic Planning', 'Problem Solving'],
-        score_before: 42,
-        score_after: 78,
-        changes: ['Enhanced summary with role-specific keywords', 'Added missing technical skills from JD', 'Improved action verb usage'],
-      });
+    } catch (err) {
+      toast.error(err.message || 'Failed to optimize resume. Please try again.');
     } finally { setLoading(false); }
   };
 
