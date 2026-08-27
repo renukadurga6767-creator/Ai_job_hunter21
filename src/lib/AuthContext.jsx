@@ -1,64 +1,128 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import { supabase, isSupabaseConfigured } from './supabaseClient';
 
 const AuthContext = createContext();
-const STORAGE_KEY = 'applyiq_profile';
 
-function createDefaultProfile() {
+const CONFIG_ERROR = 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your .env file and restart the dev server.';
+
+/**
+ * Merges the Supabase auth user with the optional `profiles` row into the
+ * shape the rest of the app expects (Account, Topbar, PageNotFound all read
+ * user.full_name / user.email / user.role / etc). Falls back cleanly when
+ * the `profiles` table/row doesn't exist yet, so auth works before the
+ * database migration in Phase 2F has been applied.
+ */
+function buildUserView(authUser, profile) {
+  if (!authUser) return null;
   return {
-    id: `local_${Date.now().toString(36)}`,
-    full_name: 'Guest User',
-    email: 'guest@applyiq.local',
+    id: authUser.id,
+    email: authUser.email,
+    full_name: profile?.full_name || authUser.user_metadata?.full_name || authUser.email?.split('@')[0] || 'User',
     role: 'user',
-    created_date: new Date().toISOString(),
+    plan: profile?.plan || 'free',
+    notification_prefs: profile?.notification_prefs || {},
+    created_date: profile?.created_at || authUser.created_at,
   };
 }
 
-function loadProfile() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {
-    // corrupt/unreadable storage — fall through and start fresh
-  }
-  const fresh = createDefaultProfile();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
-  return fresh;
+async function fetchProfile(userId) {
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).single();
+  if (error) return null; // table/row may not exist yet — caller falls back to auth user fields
+  return data;
 }
 
 /**
- * AuthProvider — this app runs entirely client-side with no auth backend.
- * "Auth" here is just a locally-stored profile (name/email) so the account
- * page and greetings have something to show; there's no real login/gate.
+ * AuthProvider — real Supabase email/password auth. Restores the existing
+ * session on load, listens for auth state changes, and keeps a `profiles`
+ * row (once the table exists) merged into the `user` object.
  */
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
 
   useEffect(() => {
-    setUser(loadProfile());
-    setIsLoadingAuth(false);
-  }, []);
+    let mounted = true;
 
-  const updateProfile = useCallback((patch) => {
-    setUser((prev) => {
-      const next = { ...prev, ...patch };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      return next;
+    if (!isSupabaseConfigured) {
+      setIsLoadingAuth(false);
+      return;
+    }
+
+    supabase.auth.getSession().then(async ({ data: { session: initialSession } }) => {
+      if (!mounted) return;
+      setSession(initialSession);
+      if (initialSession?.user) {
+        const p = await fetchProfile(initialSession.user.id);
+        if (mounted) setProfile(p);
+      }
+      if (mounted) setIsLoadingAuth(false);
     });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      if (!mounted) return;
+      setSession(newSession);
+      if (newSession?.user) {
+        fetchProfile(newSession.user.id).then((p) => { if (mounted) setProfile(p); });
+      } else {
+        setProfile(null);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      listener?.subscription?.unsubscribe();
+    };
   }, []);
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
-    setUser(loadProfile());
+  const signUp = useCallback(async (email, password) => {
+    if (!isSupabaseConfigured) throw new Error(CONFIG_ERROR);
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    if (error) throw error;
+    // Supabase returns a user with an empty identities array (no error) when
+    // the email already belongs to an existing account, to avoid leaking
+    // which emails are registered.
+    if (data?.user && data.user.identities && data.user.identities.length === 0) {
+      throw new Error('An account with this email already exists. Try signing in instead.');
+    }
+    return { needsEmailConfirmation: !data.session };
   }, []);
+
+  const signIn = useCallback(async (email, password) => {
+    if (!isSupabaseConfigured) throw new Error(CONFIG_ERROR);
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    return data;
+  }, []);
+
+  const signOut = useCallback(async () => {
+    if (!isSupabaseConfigured) return;
+    await supabase.auth.signOut();
+  }, []);
+
+  const updateProfile = useCallback(async (patch) => {
+    if (!session?.user) return;
+    const { data, error } = await supabase
+      .from('profiles')
+      .upsert({ id: session.user.id, ...patch })
+      .select()
+      .single();
+    if (error) throw error;
+    setProfile(data);
+  }, [session]);
+
+  const user = buildUserView(session?.user, profile);
 
   return (
     <AuthContext.Provider value={{
       user,
       isLoadingAuth,
-      isAuthenticated: true,
+      isAuthenticated: !!user,
+      signUp,
+      signIn,
+      signOut,
+      logout: signOut,
       updateProfile,
-      logout,
     }}>
       {children}
     </AuthContext.Provider>

@@ -8,7 +8,9 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 
 import AppLayout from '@/components/layout/AppLayout';
+import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import Landing from '@/pages/Landing';
+import Login from '@/pages/Login';
 import ResumeBuilder from '@/pages/ResumeBuilder';
 import AtsAnalyzer from '@/pages/AtsAnalyzer';
 import AppTracker from '@/pages/AppTracker';
@@ -30,15 +32,18 @@ const AuthenticatedApp = () => {
 
   return (
     <Routes>
+      <Route path="/login" element={<Login />} />
       <Route element={<AppLayout />}>
         <Route path="/" element={<Landing />} />
-        <Route path="/builder" element={<ResumeBuilder />} />
         <Route path="/ats" element={<AtsAnalyzer />} />
-        <Route path="/tracker" element={<AppTracker />} />
-        <Route path="/auto-apply" element={<AutoApply />} />
-        <Route path="/resume-editor" element={<ResumeEditor />} />
         <Route path="/pricing" element={<Pricing />} />
-        <Route path="/account" element={<Account />} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/builder" element={<ResumeBuilder />} />
+          <Route path="/tracker" element={<AppTracker />} />
+          <Route path="/auto-apply" element={<AutoApply />} />
+          <Route path="/resume-editor" element={<ResumeEditor />} />
+          <Route path="/account" element={<Account />} />
+        </Route>
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
