@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Pencil, Search } from 'lucide-react';
+import React, { useState } from 'react';
+import { Plus, Pencil, Search, Loader2 } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { motion } from 'framer-motion';
+import { useAppTrackerStore } from '@/lib/appTrackerStore';
 
 const COLUMNS = [
   { id: 'applied', label: '📨 Applied', cls: 'text-aiq-blue bg-aiq-blue/5' },
@@ -15,29 +16,24 @@ const COLUMNS = [
   { id: 'rejected', label: '❌ Rejected', cls: 'text-aiq-red bg-aiq-red/5' },
 ];
 
-const STORAGE_KEY = 'aiq_apps';
-
 const EMPTY_FORM = { company: '', role: '', portal: '', date: new Date().toISOString().split('T')[0], status: 'applied', notes: '' };
 
-function loadApps() {
-  try {
-    const d = localStorage.getItem(STORAGE_KEY);
-    return d ? JSON.parse(d) : [];
-  } catch { return []; }
-}
-
-function saveApps(apps) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(apps)); } catch {}
-}
-
 export default function AppTracker() {
-  const [apps, setApps] = useState(loadApps);
+  const store = useAppTrackerStore();
+  const { apps } = store;
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [search, setSearch] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  useEffect(() => { saveApps(apps); }, [apps]);
+  if (store.loading) {
+    return (
+      <div className="p-6 md:p-8 flex items-center justify-center h-full">
+        <div className="w-8 h-8 border-4 border-border border-t-primary rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   const openAddDialog = () => {
     setEditingId(null);
@@ -51,20 +47,42 @@ export default function AppTracker() {
     setOpen(true);
   };
 
-  const saveApp = () => {
+  const saveApp = async () => {
     if (!form.company || !form.role) return;
-    if (editingId) {
-      setApps(prev => prev.map(a => a.id === editingId ? { ...a, ...form } : a));
-    } else {
-      setApps(prev => [...prev, { ...form, id: Date.now() }]);
+    setSaving(true);
+    try {
+      if (editingId) {
+        await store.editApp(editingId, form);
+      } else {
+        await store.addApp(form);
+      }
+      setOpen(false);
+      setEditingId(null);
+      setForm(EMPTY_FORM);
+    } catch {
+      // error toast already shown by the store — keep the dialog open so the user doesn't lose their input
+    } finally {
+      setSaving(false);
     }
-    setOpen(false);
-    setEditingId(null);
-    setForm(EMPTY_FORM);
   };
 
-  const deleteApp = (id) => setApps(prev => prev.filter(a => a.id !== id));
-  const changeStatus = (id, status) => setApps(prev => prev.map(a => a.id === id ? { ...a, status } : a));
+  const handleDelete = async (id) => {
+    try {
+      await store.deleteApp(id);
+    } catch {
+      // error toast already shown by the store
+    }
+  };
+
+  const changeStatus = async (id, status) => {
+    const prevApps = store.apps;
+    store.setApps(prev => prev.map(a => a.id === id ? { ...a, status } : a));
+    try {
+      await store.updateStatus(id, status);
+    } catch {
+      store.setApps(prevApps);
+    }
+  };
 
   const counts = { total: apps.length, interview: apps.filter(a => ['interview', 'offer'].includes(a.status)).length, pending: apps.filter(a => ['applied', 'viewed'].includes(a.status)).length, rejected: apps.filter(a => a.status === 'rejected').length };
 
@@ -76,7 +94,11 @@ export default function AppTracker() {
     if (!destination) return;
     if (source.droppableId === destination.droppableId && source.index === destination.index) return;
 
-    setApps(prev => {
+    const prevApps = apps;
+    let movedId = null;
+    let newStatus = null;
+
+    store.setApps(prev => {
       const grouped = {};
       COLUMNS.forEach(c => { grouped[c.id] = prev.filter(a => a.status === c.id); });
 
@@ -87,6 +109,8 @@ export default function AppTracker() {
       if (source.droppableId === destination.droppableId) {
         sourceList.splice(destination.index, 0, moved);
       } else {
+        movedId = moved.id;
+        newStatus = destination.droppableId;
         const destList = Array.from(grouped[destination.droppableId]);
         destList.splice(destination.index, 0, { ...moved, status: destination.droppableId });
         grouped[destination.droppableId] = destList;
@@ -94,6 +118,12 @@ export default function AppTracker() {
 
       return COLUMNS.flatMap(c => grouped[c.id]);
     });
+
+    if (movedId && newStatus) {
+      store.updateStatus(movedId, newStatus).catch(() => {
+        store.setApps(prevApps);
+      });
+    }
   };
 
   return (
@@ -137,8 +167,13 @@ export default function AppTracker() {
               </SelectContent>
             </Select>
             <Textarea placeholder="Notes (optional)" rows={2} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
-            <button onClick={saveApp} className="w-full bg-primary text-primary-foreground py-2.5 rounded-[10px] text-sm font-semibold hover:opacity-90 transition-all">
-              {editingId ? 'Save Changes' : 'Save Application'}
+            <button
+              onClick={saveApp}
+              disabled={saving}
+              className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground py-2.5 rounded-[10px] text-sm font-semibold hover:opacity-90 transition-all disabled:opacity-50"
+            >
+              {saving && <Loader2 size={14} className="animate-spin" />}
+              {saving ? 'Saving...' : (editingId ? 'Save Changes' : 'Save Application')}
             </button>
           </div>
         </DialogContent>
@@ -200,7 +235,7 @@ export default function AppTracker() {
                                   <button onClick={() => openEditDialog(app)} className="text-muted-foreground hover:text-primary text-xs">
                                     <Pencil size={12} />
                                   </button>
-                                  <button onClick={() => deleteApp(app.id)} className="text-muted-foreground hover:text-aiq-red text-xs">✕</button>
+                                  <button onClick={() => handleDelete(app.id)} className="text-muted-foreground hover:text-aiq-red text-xs">✕</button>
                                 </div>
                                 <div className="font-semibold text-[13px] pr-10">{app.company}</div>
                                 <div className="text-[11px] text-muted-foreground mb-2">{app.role}</div>
