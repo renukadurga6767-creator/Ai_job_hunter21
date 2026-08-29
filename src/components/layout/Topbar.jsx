@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Settings, LogOut, User, Zap, ChevronRight, X } from 'lucide-react';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { Bell, Settings, LogOut, User, Zap, ChevronRight, X, LogIn } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 
 const pageTitles = {
@@ -59,6 +59,15 @@ export default function Topbar() {
 
       <div className="flex items-center gap-2">
 
+        {!user ? (
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground px-4 py-2 rounded-[10px] text-xs font-semibold hover:opacity-90 transition-all"
+          >
+            <LogIn size={14} /> Sign In
+          </Link>
+        ) : (
+        <>
         {/* Notifications */}
         <div className="relative" ref={notifRef}>
           <button
@@ -147,6 +156,8 @@ export default function Topbar() {
         >
           {initials}
         </button>
+        </>
+        )}
       </div>
     </header>
   );

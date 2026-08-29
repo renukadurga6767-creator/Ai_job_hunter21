@@ -21,6 +21,14 @@ export default function ResumeBuilder() {
     { num: 3, label: 'Preview' },
   ];
 
+  if (store.loading) {
+    return (
+      <div className="flex-1 flex items-center justify-center h-full">
+        <div className="w-8 h-8 border-4 border-border border-t-primary rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col h-full">
       {/* Smart Resume Editor modal */}

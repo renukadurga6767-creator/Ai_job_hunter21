@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/lib/AuthContext';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { User, Shield, LogOut, Save, Loader2, Bell, Trash2, CreditCard, Sun, Moon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -17,13 +17,14 @@ const NOTIF_ITEMS = [
 export default function Account() {
   const { user, logout, updateProfile } = useAuth();
   const { theme, setTheme } = useTheme();
+  const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
   const [displayName, setDisplayName] = useState(user?.full_name || '');
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      updateProfile({ full_name: displayName });
+      await updateProfile({ full_name: displayName });
       toast.success('Profile updated!');
     } catch {
       toast.error('Failed to save changes');
@@ -32,9 +33,18 @@ export default function Account() {
     }
   };
 
-  const toggleNotif = (key) => {
+  const toggleNotif = async (key) => {
     const current = user?.notification_prefs?.[key] ?? true;
-    updateProfile({ notification_prefs: { ...user?.notification_prefs, [key]: !current } });
+    try {
+      await updateProfile({ notification_prefs: { ...user?.notification_prefs, [key]: !current } });
+    } catch {
+      toast.error('Failed to save notification preference');
+    }
+  };
+
+  const handleSignOut = async () => {
+    await logout();
+    navigate('/');
   };
 
   const initials = user?.full_name
@@ -158,7 +168,7 @@ export default function Account() {
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">Signing out will end your current session.</p>
           <button
-            onClick={() => logout()}
+            onClick={handleSignOut}
             className="flex items-center gap-2 border border-destructive/50 text-destructive px-5 py-2.5 rounded-[10px] text-sm font-semibold hover:bg-destructive/10 transition-all"
           >
             <LogOut size={14} />
